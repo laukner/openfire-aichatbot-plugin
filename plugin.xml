@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<plugin>
+    <author>Michael Laukner</author>
+    <class>org.igniterealtime.openfire.botz.ChatBot</class>
+    <name>${project.name}</name>
+    <description>${project.description}</description>
+    <version>${project.version}</version>
+    <licenseType>Apache 2.0</licenseType>
+    <date>2025-06-27</date>
+    <minServerVersion>5.0.0</minServerVersion>
+    <minJavaVersion>1.17</minJavaVersion>
+    <csrfProtectionEnabled>true</csrfProtectionEnabled>
+
+</plugin>

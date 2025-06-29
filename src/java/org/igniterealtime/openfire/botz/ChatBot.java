@@ -1,0 +1,328 @@
+package org.igniterealtime.openfire.botz;
+
+import lombok.Getter;
+import org.apache.commons.lang3.StringUtils;
+import org.dom4j.Element;
+import org.jivesoftware.openfire.XMPPServer;
+import org.jivesoftware.openfire.container.Plugin;
+import org.jivesoftware.openfire.container.PluginManager;
+
+import org.jivesoftware.openfire.muc.*;
+import org.jivesoftware.openfire.muc.MUCOccupant;
+import org.jivesoftware.openfire.muc.MUCEventDispatcher;
+import org.jivesoftware.openfire.muc.MUCEventListener;
+import org.jivesoftware.openfire.muc.MUCRoom;
+import org.jivesoftware.openfire.muc.MultiUserChatManager;
+
+import org.jivesoftware.util.JiveGlobals;
+import org.jivesoftware.util.PropertyEventDispatcher;
+import org.jivesoftware.util.PropertyEventListener;
+import org.jivesoftware.util.cache.Cache;
+import org.jivesoftware.util.cache.CacheFactory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.xmpp.packet.*;
+
+import java.io.File;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Collection;
+import java.util.LinkedList;
+import java.util.Map;
+import java.util.concurrent.locks.Lock;
+import java.util.stream.Collectors;
+
+import static java.lang.Thread.sleep;
+
+public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener {
+    private static final Logger Log = LoggerFactory.getLogger(ChatBot.class);
+    private static final String domain = XMPPServer.getInstance().getServerInfo().getXMPPDomain();
+    private static final String hostname = XMPPServer.getInstance().getServerInfo().getHostname();
+    private static MultiUserChatManager mucManager = XMPPServer.getInstance().getMultiUserChatManager();
+    @Getter
+    private final Cache<JID, LinkedList<Message>> cache = CacheFactory.createCache(Constants.CHATBOT_LLM_CACHE_NAME);
+
+    private BotzConnection bot;
+    //private ConversationManager conversationManager;
+    //private ArchiveSearcher archiveSearcher;
+    private JID botzJid;
+    @Getter
+    private boolean enabled;
+
+    @Getter
+    private boolean groupchatEnabled;
+
+    String alias = Constants.CHATBOT_ALIAS_DEFAULT;
+
+    public JID getBotzJid() {
+        if (botzJid == null) {
+            try {
+                botzJid = new JID(bot.getUsername(), domain, bot.getResource());
+            } catch (Exception e) {
+                Log.debug("Unable to set botz JID", e);
+            }
+        }
+        return botzJid;
+    }
+
+    @Override
+    public void destroyPlugin() {
+
+        try {
+            PropertyEventDispatcher.removeListener(this);
+        } catch (Exception ex) {
+            Log.debug("An exception occurred while trying to unload Chatbot PropertyListener.", ex);
+        }
+        try {
+            MUCEventDispatcher.removeListener(this);
+        } catch (Exception ex) {
+            Log.debug("An exception occurred while trying to unload Chatbot MUCEventListener.", ex);
+        }
+        try {
+            Presence presence = new Presence();
+            presence.setStatus("Unavailable");
+            bot.sendPacket(presence);
+        } catch (Exception e) {
+            Log.debug("Failed set Presence to Online", e);
+        }
+        try {
+            bot.logout();
+        } catch (Exception e) {
+            Log.debug("An exception occurred while trying to close the bot.", e);
+        } finally {
+            bot = null;
+        }
+
+        mucManager = null;
+    }
+
+    @Override
+    public void initializePlugin(PluginManager manager, File pluginDirectory)
+    {
+        enabled = JiveGlobals.getBooleanProperty("chatbot.enabled", true);
+        bot = new BotzConnection(new ChatBotPacketReceiver(this));
+        try {
+            // Create user and login
+            bot.login(Constants.CHATBOT_USERNAME);
+            Presence presence = new Presence();
+            presence.setStatus("Online");
+            bot.sendPacket(presence);
+        } catch (Exception e) {
+            Log.debug("Failed login", e);
+        }
+
+        try {
+            IQ iq = new IQ();
+            iq.setTo(domain);
+            iq.setType(IQ.Type.set);
+
+            Element child = iq.setChildElement("vCard", "vcard-temp");
+            child.addElement("NICKNAME").setText(Constants.CHATBOT_NICKNAME);
+
+            if (!StringUtils.isEmpty(Constants.CHATBOT_AVATAR_IMAGE)) {
+                Element photo = child.addElement("PHOTO");
+                photo.addElement("TYPE").setText("image/png");
+                photo.addElement("BINVAL").setText(Constants.CHATBOT_AVATAR_IMAGE);
+            }
+            bot.sendPacket(iq);
+        } catch (Exception e) {
+            Log.debug("Failed to set nickname", e);
+        }
+        try {
+            Presence presence = new Presence();
+            presence.setStatus("Online");
+            bot.sendPacket(presence);
+        } catch (Exception e) {
+            Log.debug("Failed set Presence to Online", e);
+        }
+
+        PropertyEventDispatcher.addListener(this);
+        MUCEventDispatcher.addListener(this);
+
+    }
+
+    public void sendChatState(JID roomJid, ChatState state) {
+        org.xmpp.packet.Message message = new org.xmpp.packet.Message();
+        message.setType(org.xmpp.packet.Message.Type.chat);
+        message.setTo(roomJid);
+        message.addChildElement(state.name(), "http://jabber.org/protocol/chatstates");
+        bot.sendPacket(message);
+    }
+
+    // PropertyListener
+    @Override
+    public void propertySet(String property, Map<String, Object> map) {
+        if (property.startsWith("chatbot.")) {
+            if (!property.equals("chatbot.enabled")) {
+                alias = JiveGlobals.getProperty("chatbot.alias", map.containsKey("chatbot.alias") ? (String) map.get("chatbot.alias") : Constants.CHATBOT_ALIAS_DEFAULT);
+
+                if (property.equals("chatbot.groupchat.enabled"))
+                    groupchatEnabled = JiveGlobals.getBooleanProperty("chatbot.groupchat.enabled", map.containsKey("chatbot.groupchat.enabled") ? (boolean) map.get("chatbot.groupchat.enabled") : Constants.CHATBOT_GROUPCHAT_DEFAULT);
+                }
+                if (property.equals("chatbot.enabled")) {
+                    enabled = JiveGlobals.getBooleanProperty("chatbot.enabled", true);
+                }
+            }
+        }
+
+    @Override
+    public void propertyDeleted(String s, Map<String, Object> map) {
+
+    }
+
+    @Override
+    public void xmlPropertySet(String s, Map<String, Object> map) {
+
+    }
+
+    @Override
+    public void xmlPropertyDeleted(String s, Map<String, Object> map) {
+
+    }
+
+    // MUCRoomListener
+    public LinkedList<Message> updateCache(JID jid, LinkedList<Message> messages) {
+        return cache.put(jid.asBareJID(), messages);
+    }
+
+    private boolean isMember(MUCRoom mucRoom) {
+        return mucRoom.getMembers().stream().anyMatch(memberJID -> {
+            return memberJID.equals(botzJid) || memberJID.asBareJID().equals(botzJid);
+        });
+    }
+
+    @Override
+    public void roomCreated(final long roomID, JID jid) {
+        //updateCache(jid, getMessages(jid));
+
+        final MultiUserChatService service = mucManager.getMultiUserChatService(jid);
+        assert service != null;
+        final MUCRoom mucRoom = service.getChatRoom(jid.getNode());
+        assert mucRoom != null;
+
+        if (!mucRoom.hasOccupant(getBotzJid())) {
+            Presence roomPresence = new Presence();
+            roomPresence.setStatus("Online");
+            if (mucRoom.isLocked()) {
+                MUCOccupant owner = new MUCOccupant(mucRoom, alias, Role.participant, Affiliation.owner, getBotzJid(), roomPresence);
+                try {
+                    mucRoom.unlock(owner.getAffiliation());
+                } catch (Exception e) {
+                    Log.debug(String.format("Failed to unlock room %s using role %s\n", mucRoom, owner), e);
+                }
+            }
+            Lock lock = service.getChatRoomLock(jid.getNode());
+
+            if (!isMember(mucRoom)) {
+                MUCOccupant adminRole = new MUCOccupant(mucRoom, alias, Role.participant, Affiliation.admin, getBotzJid(), roomPresence);
+//                Log.info("RoomCreated MUCEventListener: {}", adminRole.toString());
+
+                try {
+                    lock.lock();
+                    mucRoom.addMember(botzJid, alias, adminRole.getAffiliation());
+
+                } catch (Exception e) {
+                    Log.debug(String.format("Failed to add %s to %s using role %s\n", botzJid, mucRoom, adminRole), e);
+                } finally {
+                    lock.unlock();
+                    try {
+                        sleep(100L);
+                    } catch (InterruptedException e) {
+                        Log.trace("Interrupted while waiting to unlock", e);
+                    }
+                }
+            }
+
+            try {
+                lock.lock();
+                mucRoom.joinRoom(alias, null, null, getBotzJid(), roomPresence);
+            } catch (Exception e) {
+                Log.debug(String.format("Member %s failed to join %s with presence %s\n", botzJid, mucRoom, roomPresence), e);
+            } finally {
+                lock.unlock();
+                try {
+                    sleep(100L);
+                } catch (InterruptedException e) {
+                    Log.trace("Interrupted while waiting to unlock", e);
+                }
+            }
+
+            // Log.info("Botz plugin has joined room %s !", mucRoom.getName());
+
+            service.syncChatRoom(mucRoom);
+        }
+    }
+
+    @Override
+    public void roomDestroyed(final long roomID, JID jid) {
+        cache.remove(jid.asBareJID());
+    }
+
+    @Override
+    public void roomClearChatHistory(long roomId, JID jid) {
+
+    }
+
+    @Override
+    public void occupantJoined(JID jid, JID jid1, String s) {
+
+    }
+
+    @Override
+    public void occupantLeft(JID jid, JID jid1, String s) {
+
+    }
+
+    @Override
+    public void occupantNickKicked(JID jid, String s) {
+
+    }
+
+    @Override
+    public void nicknameChanged(JID roomJID, JID userJID, String oldNickname, String newNickname) {
+
+    }
+
+    @Override
+    public void messageReceived(JID roomJID, JID userJID, String nickname, org.xmpp.packet.Message message) {
+    }
+
+    @Override
+    public void privateMessageRecieved(JID toJID, JID fromJID, org.xmpp.packet.Message message) {
+    }
+
+    @Override
+    public void roomSubjectChanged(JID roomJID, JID userJID, String newSubject) {
+
+    }
+
+
+//    private LinkedList<Message> getMessages(JID jid) {
+//        LinkedList<Message> msgs = new LinkedList<Message>();
+//        if (!StringUtils.isEmpty(chatModelSettings.getSystemPrompt())) {
+//            Message systemPrompt = new Message(OllamaChatMessageRole.SYSTEM, new PromptBuilder().addLine(getChatModelSettings().getSystemPrompt()).build());
+//            msgs.add(systemPrompt);
+//        }
+//        ArchiveSearch search = new ArchiveSearch();
+//        search.setSortOrder(ArchiveSearch.SortOrder.ascending);
+//        search.setRoom(jid);
+//        search.setParticipants(botzJid);
+//        Collection<Conversation> conversations = archiveSearcher.search(search);
+//        LinkedList<Message> archivedMsgs = (conversations != null) ? conversations.stream()
+//            .flatMap(conversation -> conversation.getMessages(conversationManager).stream())
+//            .filter(message -> !StringUtils.isEmpty(message.getBody()))
+//            .map(archivedMessage -> new Message(archivedMessage.getFromJID().asBareJID().equals(botzJid.asBareJID()) ? OllamaChatMessageRole.ASSISTANT : OllamaChatMessageRole.USER, archivedMessage.getBody()))
+//            .collect(Collectors.toCollection(LinkedList::new))
+//            : new LinkedList<Message>();
+//        msgs.addAll(archivedMsgs);
+//        return msgs;
+//    }
+//
+//    public LinkedList<Message> getCachedMessages(JID jid) {
+//        if (!cache.containsKey(jid.asBareJID())) {
+//            updateCache(jid, getMessages(jid));
+//        }
+//        return cache.get(jid.asBareJID());
+//    }
+
+}
