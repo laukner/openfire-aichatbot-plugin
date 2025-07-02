@@ -24,13 +24,9 @@ import org.slf4j.LoggerFactory;
 import org.xmpp.packet.*;
 
 import java.io.File;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.Collection;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.concurrent.locks.Lock;
-import java.util.stream.Collectors;
 
 import static java.lang.Thread.sleep;
 
@@ -45,24 +41,24 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
     private BotzConnection bot;
     //private ConversationManager conversationManager;
     //private ArchiveSearcher archiveSearcher;
-    private JID botzJid;
+    private JID botJid = null;
     @Getter
     private boolean enabled;
 
     @Getter
     private boolean groupchatEnabled;
 
-    String alias = Constants.CHATBOT_ALIAS_DEFAULT;
+    String nickName = Constants.CHATBOT_ALIAS_DEFAULT;
 
-    public JID getBotzJid() {
-        if (botzJid == null) {
+    public JID getBotJid() {
+        if (botJid == null) {
             try {
-                botzJid = new JID(bot.getUsername(), domain, bot.getResource());
+                botJid = new JID(bot.getUsername(), domain, bot.getResource());
             } catch (Exception e) {
                 Log.debug("Unable to set botz JID", e);
             }
         }
-        return botzJid;
+        return botJid;
     }
 
     @Override
@@ -81,6 +77,7 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
         try {
             Presence presence = new Presence();
             presence.setStatus("Unavailable");
+            presence.setTo(botJid);
             bot.sendPacket(presence);
         } catch (Exception e) {
             Log.debug("Failed set Presence to Online", e);
@@ -101,12 +98,18 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
     {
         enabled = JiveGlobals.getBooleanProperty("chatbot.enabled", true);
         bot = new BotzConnection(new ChatBotPacketReceiver(this));
+        Log.info("New BotzConnection has been initialized");
+
         try {
             // Create user and login
-            bot.login(Constants.CHATBOT_USERNAME);
+            Log.info("Trying to login");
+            bot.login(Constants.CHATBOT_USERNAME, "Bot", true);
             Presence presence = new Presence();
             presence.setStatus("Online");
+            presence.setTo(botJid);
             bot.sendPacket(presence);
+            Log.info("Presence set to Online sent");
+
         } catch (Exception e) {
             Log.debug("Failed login", e);
         }
@@ -124,6 +127,7 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
                 photo.addElement("TYPE").setText("image/png");
                 photo.addElement("BINVAL").setText(Constants.CHATBOT_AVATAR_IMAGE);
             }
+            iq.setTo(botJid.toBareJID());
             bot.sendPacket(iq);
         } catch (Exception e) {
             Log.debug("Failed to set nickname", e);
@@ -131,6 +135,7 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
         try {
             Presence presence = new Presence();
             presence.setStatus("Online");
+            presence.setTo(botJid);
             bot.sendPacket(presence);
         } catch (Exception e) {
             Log.debug("Failed set Presence to Online", e);
@@ -154,7 +159,7 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
     public void propertySet(String property, Map<String, Object> map) {
         if (property.startsWith("chatbot.")) {
             if (!property.equals("chatbot.enabled")) {
-                alias = JiveGlobals.getProperty("chatbot.alias", map.containsKey("chatbot.alias") ? (String) map.get("chatbot.alias") : Constants.CHATBOT_ALIAS_DEFAULT);
+                nickName = JiveGlobals.getProperty("chatbot.alias", map.containsKey("chatbot.alias") ? (String) map.get("chatbot.alias") : Constants.CHATBOT_ALIAS_DEFAULT);
 
                 if (property.equals("chatbot.groupchat.enabled"))
                     groupchatEnabled = JiveGlobals.getBooleanProperty("chatbot.groupchat.enabled", map.containsKey("chatbot.groupchat.enabled") ? (boolean) map.get("chatbot.groupchat.enabled") : Constants.CHATBOT_GROUPCHAT_DEFAULT);
@@ -187,7 +192,7 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
 
     private boolean isMember(MUCRoom mucRoom) {
         return mucRoom.getMembers().stream().anyMatch(memberJID -> {
-            return memberJID.equals(botzJid) || memberJID.asBareJID().equals(botzJid);
+            return memberJID.equals(botJid) || memberJID.asBareJID().equals(botJid);
         });
     }
 
@@ -200,11 +205,11 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
         final MUCRoom mucRoom = service.getChatRoom(jid.getNode());
         assert mucRoom != null;
 
-        if (!mucRoom.hasOccupant(getBotzJid())) {
+        if (!mucRoom.hasOccupant(getBotJid())) {
             Presence roomPresence = new Presence();
             roomPresence.setStatus("Online");
             if (mucRoom.isLocked()) {
-                MUCOccupant owner = new MUCOccupant(mucRoom, alias, Role.participant, Affiliation.owner, getBotzJid(), roomPresence);
+                MUCOccupant owner = new MUCOccupant(mucRoom, nickName, Role.participant, Affiliation.owner, getBotJid(), roomPresence);
                 try {
                     mucRoom.unlock(owner.getAffiliation());
                 } catch (Exception e) {
@@ -214,15 +219,15 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
             Lock lock = service.getChatRoomLock(jid.getNode());
 
             if (!isMember(mucRoom)) {
-                MUCOccupant adminRole = new MUCOccupant(mucRoom, alias, Role.participant, Affiliation.admin, getBotzJid(), roomPresence);
+                MUCOccupant adminRole = new MUCOccupant(mucRoom, nickName, Role.participant, Affiliation.admin, getBotJid(), roomPresence);
 //                Log.info("RoomCreated MUCEventListener: {}", adminRole.toString());
 
                 try {
                     lock.lock();
-                    mucRoom.addMember(botzJid, alias, adminRole.getAffiliation());
+                    mucRoom.addMember(botJid, nickName, adminRole.getAffiliation());
 
                 } catch (Exception e) {
-                    Log.debug(String.format("Failed to add %s to %s using role %s\n", botzJid, mucRoom, adminRole), e);
+                    Log.debug(String.format("Failed to add %s to %s using role %s\n", botJid, mucRoom, adminRole), e);
                 } finally {
                     lock.unlock();
                     try {
@@ -235,9 +240,9 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
 
             try {
                 lock.lock();
-                mucRoom.joinRoom(alias, null, null, getBotzJid(), roomPresence);
+                mucRoom.joinRoom(nickName, null, null, getBotJid(), roomPresence);
             } catch (Exception e) {
-                Log.debug(String.format("Member %s failed to join %s with presence %s\n", botzJid, mucRoom, roomPresence), e);
+                Log.debug(String.format("Member %s failed to join %s with presence %s\n", botJid, mucRoom, roomPresence), e);
             } finally {
                 lock.unlock();
                 try {
