@@ -68,15 +68,16 @@
 
     <h2 id="overview">Overview</h2>
     <p>
-    This plugin provides an interface to hosted AI Inference server for LLM chat models.
-    It uses a wrapped HTTP API to create a chatbot in Openfire which will engage in XMPP chat and groupchat conversations.
+    This plugin provides an interface to an XMPP component which hosts an AI Inference server for LLM chat models.
+    It uses XEP-0114: XMPP Jabber Component Protocol and XEP-0297: Stanza Forwarding to communicate with the external component
+    that provides a wrapped HTTP API to create a chatbot in Openfire which will engage in XMPP chat and groupchat conversations.
     </p>
 
     <h2 id="known-issues">Known Issues</h2>
     <p>Tested only for llama2</p>
 
     <h2 id="installation">Installation</h2>
-    <p>Copy ChatBot.jar to the plugins folder</p>
+    <p>Copy chatbot.jar to the plugins folder</p>
 
     <h2 id="configuration">Configuration</h2>
     <!--

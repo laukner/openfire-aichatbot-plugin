@@ -1,4 +1,4 @@
-package org.igniterealtime.openfire.botz;
+package com.example.chatbot;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -40,17 +40,18 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
                     case chat:
                         Log.info("One-to-one chat or private message received");
 
-                        // Private message or one-on-one message received, use ChatLanguageModel
+                        // Private message or one-on-one message received, forward to LargeLanguageModel
                         if (!packet.getFrom().equals(new JID("assistant.localhost"))) {
                             forward((org.xmpp.packet.Message) packet);
-                            Log.info("One-to-one chat or private message forwarded");
+                            Log.info("One-to-one chat or private message forwarded:"+packet.toXML());
                         }
                         break;
                     case groupchat:
                         Log.info("Groupchat message received");
+
                         // Groupchat message received, use ChatLangauageModel only if groupchat is enabled
                         if (plugin.isGroupchatEnabled()){
-//                            forward((org.xmpp.packet.Message) packet);
+                            forward((org.xmpp.packet.Message) packet);
                         }
 //                        JID from = packet.getFrom();
 //                        if (!plugin.alias.equals(from.getResource())) {
@@ -120,21 +121,34 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
         org.xmpp.packet.Message newMessage = new org.xmpp.packet.Message();
 
         // Psi client doesn't include <x xmlns='http://jabber.org/protocol/muc#user' />
-        // to indicate this message is a Private Message
+        // to indicate a 'chat' message is a Private Message
         // org.xmpp.packet.Message newMessage = message.createCopy();
         // newMessage.addChildElement("x", "http://jabber.org/protocol/muc#user");
         Forwarded forwarded = new Forwarded(message);
         newMessage.addExtension(forwarded);
 
-//        newMessage.setType(message.getType());
-//        newMessage.setTo(message.getFrom());
-        newMessage.setTo("assistant.localhost");
-        newMessage.setFrom("assistant@localhost");
-//        newMessage.setFrom(message.getFrom());
-        newMessage.setBody(message.getBody());
+        org.xmpp.packet.Message.Type type = ((org.xmpp.packet.Message) message).getType();
+        //        newMessage.setType(message.getType());
+        //        newMessage.setTo(message.getFrom());
+        //        newMessage.setFrom(message.getFrom());
 
-        Log.info("Forwarding message:"+newMessage.toXML());
+        switch (type) {
+            case chat:
+            case groupchat:
+                Log.info("One-to-one chat or private or groupchat message to be forwarded");
+                newMessage.setTo("assistant.localhost");
+                newMessage.setFrom("assistant@localhost");
+                newMessage.setBody(message.getBody());
+                break;
+            case normal:
+                break;
+            case headline:
+                break;
+        }
+
         bot.sendPacket(newMessage);
+        Log.info("Forwarding message:"+newMessage.toXML());
+
     }
 
     @Override

@@ -1,4 +1,4 @@
-package org.igniterealtime.openfire.botz.web;
+package com.example.chatbot.web;
 
 import java.io.IOException;
 import javax.servlet.Filter;

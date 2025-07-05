@@ -1,4 +1,4 @@
-package org.igniterealtime.openfire.botz;
+package com.example.chatbot;
 
 import lombok.Getter;
 import org.apache.commons.lang3.StringUtils;

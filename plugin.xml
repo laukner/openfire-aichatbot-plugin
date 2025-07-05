@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <plugin>
     <author>Michael Laukner</author>
-    <class>org.igniterealtime.openfire.botz.ChatBot</class>
+    <class>com.example.chatbot.ChatBot</class>
     <name>${project.name}</name>
     <description>${project.description}</description>
     <version>${project.version}</version>
@@ -10,5 +10,13 @@
     <minServerVersion>5.0.0</minServerVersion>
     <minJavaVersion>1.17</minJavaVersion>
     <csrfProtectionEnabled>true</csrfProtectionEnabled>
+
+    <adminconsole>
+        <tab id="tab-server">
+            <sidebar id="sidebar-chatbot-settings" name="${plugin.title}" description="${plugin.description}">
+                <item id="chatbot-settings" name="${config.page.settings}" description="${config.page.settings.description}" url="chatbot-settings.jsp"/>
+            </sidebar>
+        </tab>
+    </adminconsole>
 
 </plugin>

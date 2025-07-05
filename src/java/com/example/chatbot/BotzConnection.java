@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package org.igniterealtime.openfire.botz;
+package com.example.chatbot;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;

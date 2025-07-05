@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.igniterealtime.openfire.botz;
+package com.example.chatbot;
 
 /**
  * This exception is thrown to indicate that a bot session already exists.

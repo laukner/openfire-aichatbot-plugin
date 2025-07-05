@@ -1,4 +1,4 @@
-package org.igniterealtime.openfire.botz;
+package com.example.chatbot;
 
 public enum ChatState {
     /**

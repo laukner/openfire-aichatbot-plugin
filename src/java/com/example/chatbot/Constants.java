@@ -1,4 +1,4 @@
-package org.igniterealtime.openfire.botz;
+package com.example.chatbot;
 
 import org.apache.commons.io.IOUtils;
 import org.jivesoftware.util.JiveConstants;
