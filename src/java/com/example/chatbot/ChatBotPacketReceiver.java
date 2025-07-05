@@ -136,6 +136,7 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
             case chat:
             case groupchat:
                 Log.info("One-to-one chat or private or groupchat message to be forwarded");
+                // TODO make user and domain address configurable
                 newMessage.setTo("assistant.localhost");
                 newMessage.setFrom("assistant@localhost");
                 newMessage.setBody(message.getBody());
