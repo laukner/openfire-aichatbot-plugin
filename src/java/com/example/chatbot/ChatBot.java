@@ -42,11 +42,12 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
     //private ConversationManager conversationManager;
     //private ArchiveSearcher archiveSearcher;
     private JID botJid = null;
-    @Getter
-    private boolean enabled;
 
     @Getter
-    private boolean groupchatEnabled;
+    private boolean enabled = true;
+
+    @Getter
+    private boolean groupchatEnabled = true;
 
     String nickName = Constants.CHATBOT_ALIAS_DEFAULT;
 
@@ -160,15 +161,16 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
         if (property.startsWith("chatbot.")) {
             if (!property.equals("chatbot.enabled")) {
                 nickName = JiveGlobals.getProperty("chatbot.alias", map.containsKey("chatbot.alias") ? (String) map.get("chatbot.alias") : Constants.CHATBOT_ALIAS_DEFAULT);
-
-                if (property.equals("chatbot.groupchat.enabled"))
-                    groupchatEnabled = JiveGlobals.getBooleanProperty("chatbot.groupchat.enabled", map.containsKey("chatbot.groupchat.enabled") ? (boolean) map.get("chatbot.groupchat.enabled") : Constants.CHATBOT_GROUPCHAT_DEFAULT);
-                }
-                if (property.equals("chatbot.enabled")) {
-                    enabled = JiveGlobals.getBooleanProperty("chatbot.enabled", true);
-                }
             }
+            if (property.equals("chatbot.enabled")) {
+                enabled = JiveGlobals.getBooleanProperty("chatbot.enabled", true);
+                groupchatEnabled = JiveGlobals.getBooleanProperty("chatbot.groupchat.enabled", true);
+            }
+
+            Log.info("propertySet: gcEnabled {}", isGroupchatEnabled());
+
         }
+    }
 
     @Override
     public void propertyDeleted(String s, Map<String, Object> map) {

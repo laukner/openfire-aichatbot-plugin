@@ -16,7 +16,6 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
     private static final Logger Log = LoggerFactory.getLogger(ChatBotPacketReceiver.class);
     private final ChatBot plugin;
     private BotzConnection bot;
-    private String prompt;
 
     public ChatBotPacketReceiver(ChatBot plugin) {
         this.plugin = plugin;
@@ -32,7 +31,8 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
 
         Log.info("Received message:"+packet.toXML());
 
-        if (plugin.isEnabled() && plugin.getBotJid()!=null && plugin.getBotJid().equals(packet.getTo())) {
+//        if (plugin.isEnabled() && plugin.getBotJid()!=null && plugin.getBotJid().equals(packet.getTo())) {
+            if (plugin.isEnabled() && plugin.getBotJid()!=null) {
             // Messages
             if (packet instanceof org.xmpp.packet.Message && !StringUtils.isEmpty(((org.xmpp.packet.Message) packet).getBody())) {
                 org.xmpp.packet.Message.Type type = ((org.xmpp.packet.Message) packet).getType();
@@ -47,20 +47,19 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
                         }
                         break;
                     case groupchat:
-                        Log.info("Groupchat message received");
+                        Log.info("Groupchat message received: Enabled {}", plugin.isGroupchatEnabled());
 
-                        // Groupchat message received, use ChatLangauageModel only if groupchat is enabled
-                        if (plugin.isGroupchatEnabled()){
+                        // Groupchat message received, use ChatLanguageModel if groupchat is enabled
+                        // TODO fix hardcoded chatroom address
+                        //if (plugin.isGroupchatEnabled() && (!packet.getFrom().equals(new JID("chat@conference.localhost/Assistant")) && !packet.getFrom().equals(new JID("assistant.localhost")))) {
+                        if (plugin.isGroupchatEnabled() && !packet.getFrom().equals(new JID("assistant.localhost"))) {
                             forward((org.xmpp.packet.Message) packet);
+                            Log.info("Groupchat message forwarded:"+packet.toXML());
                         }
-//                        JID from = packet.getFrom();
-//                        if (!plugin.alias.equals(from.getResource())) {
-//                            converse((org.xmpp.packet.Message) packet);
-//                        }
                         break;
                     case normal:
                         Log.info("Normal message received");
-                        // Don't forward to AI ChatModel because there is no back channel
+                        // Don't forward to AI ChatModel because there is no back channel for normal and headline messages
                         break;
                     case headline:
                         Log.info("Headline message received");
@@ -96,13 +95,11 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
                             Log.info("XMPP Ping received");
                             final IQ response;
                             response = IQ.createResultIQ((org.xmpp.packet.IQ) packet);
-                            bot.sendPacket((org.xmpp.packet.IQ) response);
+                            bot.sendPacket(response);
                         }
                         break;
                     case set:
-                        break;
                     case result:
-                        break;
                     case error:
                         break;
                 }
@@ -122,12 +119,13 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
 
         // Psi client doesn't include <x xmlns='http://jabber.org/protocol/muc#user' />
         // to indicate a 'chat' message is a Private Message
+
         // org.xmpp.packet.Message newMessage = message.createCopy();
         // newMessage.addChildElement("x", "http://jabber.org/protocol/muc#user");
         Forwarded forwarded = new Forwarded(message);
         newMessage.addExtension(forwarded);
 
-        org.xmpp.packet.Message.Type type = ((org.xmpp.packet.Message) message).getType();
+        org.xmpp.packet.Message.Type type = (message).getType();
         //        newMessage.setType(message.getType());
         //        newMessage.setTo(message.getFrom());
         //        newMessage.setFrom(message.getFrom());
@@ -142,7 +140,6 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
                 newMessage.setBody(message.getBody());
                 break;
             case normal:
-                break;
             case headline:
                 break;
         }

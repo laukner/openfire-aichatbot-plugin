@@ -68,23 +68,22 @@
 
     <h2 id="overview">Overview</h2>
     <p>
-    This plugin provides an interface to an XMPP component which hosts an AI Inference server for LLM chat models.
-    It uses XEP-0114: XMPP Jabber Component Protocol and XEP-0297: Stanza Forwarding to communicate with the external component
-    that provides a wrapped HTTP API to create a chatbot in Openfire which will engage in XMPP chat and groupchat conversations.
+    This plugin provides an interface to an XMPP component which hosts an AI Inference server and Retrieval-Augmented Generation (RAG) for LLM chat models.
+    It provides a wrapped HTTP API to communicate the answer back to the chatbot in Openfire, which will engage in XMPP chat and groupchat conversations.
+        The plugin uses <a href="http://www.xmpp.org/extensions/xep-0297.html">XEP-0297</a>: Stanza Forwarding and <a href="http://www.xmpp.org/extensions/xep-0114.html">XEP-0114</a>: XMPP Jabber Component Protocol to communicate with the external XMPP component.
     </p>
 
     <h2 id="known-issues">Known Issues</h2>
-    <p>Tested only for llama2</p>
+    <p>Tested only for llama2. The XMPP component must currently run on <pre><code>'localhost'</code></pre></p>
 
     <h2 id="installation">Installation</h2>
     <p>Copy chatbot.jar to the plugins folder</p>
 
     <h2 id="configuration">Configuration</h2>
-    <!--
-    <a href="llama-settings.png">
+<!--    <a href="llama-settings.png">
         <img src="llama-settings.png" alt="Llama Settings" width="632" height="370">
-    -->
     </a>
+    -->
         <h3 id="enable-llama">Enable Chatbot</h3>
         <p>Enables or disables the plugin. Reload plugin or restart Openfire if this or any of the settings other
             settings are changed.</p>
@@ -110,11 +109,10 @@
             (default: 0.95).</p>
 
         <h2 id="how-to-use">How to use</h2>
-        <!-- 
-        <a href="llama-test.png">
-            <img src="chatbot/llama-test.png" alt="Test Client" width="604" height="257">
+<!--        <a href="llama-test.png">
+            <img src="llama-test.png" alt="Test Client" width="604" height="257">
+            -->
         </a>
-        -->
 
         <p>To confirm that llama.cpp is working, use the demo web app to test.</p>
         <p>The plugin will create an Openfire user called Assistant (by default). The user can be engaged with in chat

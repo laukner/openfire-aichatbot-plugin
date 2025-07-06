@@ -20,6 +20,10 @@
 
         boolean enabled = request.getParameter("enabled") != null;
         JiveGlobals.setProperty("chatbot.enabled", String.valueOf(enabled));
+
+        boolean groupchatenabled = request.getParameter("groupchat.enabled") != null;
+        JiveGlobals.setProperty("chatbot.groupchat.enabled", String.valueOf(groupchatenabled));
+
     }
 
 
