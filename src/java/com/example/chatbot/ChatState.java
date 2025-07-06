@@ -1,5 +1,13 @@
 package com.example.chatbot;
 
+// XEP-0085: Chat State Notifications
+//                 o (start)
+//                 |
+//                 |
+// INACTIVE <--> ACTIVE <--> COMPOSING <--> PAUSED
+//     |                                       |
+//     |                                       |
+//     +---<---<---<---<---<---<---<---<---<---+
 public enum ChatState {
     /**
      * User is actively participating in the chat session.

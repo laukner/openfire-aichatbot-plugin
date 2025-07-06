@@ -38,21 +38,22 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
                 org.xmpp.packet.Message.Type type = ((org.xmpp.packet.Message) packet).getType();
                 switch (type) {
                     case chat:
-                        Log.info("One-to-one chat or private message received");
+                        Log.info("One-to-one chat or private message received {}", packet.getID());
 
                         // Private message or one-on-one message received, forward to LargeLanguageModel
-                        if (!packet.getFrom().equals(new JID("assistant.localhost"))) {
+                        if (!packet.getFrom().equals(ChatBot.getComponentJid())) {
                             forward((org.xmpp.packet.Message) packet);
                             Log.info("One-to-one chat or private message forwarded:"+packet.toXML());
                         }
                         break;
                     case groupchat:
-                        Log.info("Groupchat message received: Enabled {}", plugin.isGroupchatEnabled());
+                        Log.info("Groupchat message received {}", packet.getID());
 
+//                        String lastStanza = plugin.getLastStanzaId(); //UUID.randomUUID().toString(); import java.util.UUID;
                         // Groupchat message received, use ChatLanguageModel if groupchat is enabled
                         // TODO fix hardcoded chatroom address
                         //if (plugin.isGroupchatEnabled() && (!packet.getFrom().equals(new JID("chat@conference.localhost/Assistant")) && !packet.getFrom().equals(new JID("assistant.localhost")))) {
-                        if (plugin.isGroupchatEnabled() && !packet.getFrom().equals(new JID("assistant.localhost"))) {
+                        if (plugin.isGroupchatEnabled() && (packet.getID() != null) && !packet.getFrom().equals(ChatBot.getComponentJid())) {
                             forward((org.xmpp.packet.Message) packet);
                             Log.info("Groupchat message forwarded:"+packet.toXML());
                         }
@@ -110,7 +111,7 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
     private void forward(org.xmpp.packet.Message message) {
 
         plugin.sendChatState(message.getFrom(), ChatState.composing);
-        Log.info("Message forwarding: {}", message.getBody());
+        Log.info("Message forwarding:"+message.toXML());
 
         // Prepare message according to XEP-0297: Stanza Forwarding
         // See https://xmpp.org/extensions/xep-0297.html
@@ -135,8 +136,8 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
             case groupchat:
                 Log.info("One-to-one chat or private or groupchat message to be forwarded");
                 // TODO make user and domain address configurable
-                newMessage.setTo("assistant.localhost");
-                newMessage.setFrom("assistant@localhost");
+                newMessage.setTo(ChatBot.getComponentJid());
+                newMessage.setFrom(new JID(bot.getUsername(), ChatBot.getDomain(), null)); // "assistant@localhost");
                 newMessage.setBody(message.getBody());
                 break;
             case normal:

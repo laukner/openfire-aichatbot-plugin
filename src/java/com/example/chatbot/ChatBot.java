@@ -32,7 +32,12 @@ import static java.lang.Thread.sleep;
 
 public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener {
     private static final Logger Log = LoggerFactory.getLogger(ChatBot.class);
+    @Getter
     private static final String domain = XMPPServer.getInstance().getServerInfo().getXMPPDomain();
+
+    @Getter
+    private static final String componentJid = "assistant"+"."+domain;
+
     private static final String hostname = XMPPServer.getInstance().getServerInfo().getHostname();
     private static MultiUserChatManager mucManager = XMPPServer.getInstance().getMultiUserChatManager();
     @Getter
@@ -41,7 +46,10 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
     private BotzConnection bot;
     //private ConversationManager conversationManager;
     //private ArchiveSearcher archiveSearcher;
-    private JID botJid = null;
+    private static JID botJid = null;
+
+    @Getter
+    private String lastStanzaId;
 
     @Getter
     private boolean enabled = true;
