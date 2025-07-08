@@ -28,6 +28,7 @@ public class Constants {
 //    public static final String CHATBOT_DOCUMENTS_FOLDER_DEFAULT = "/usr/local/openfire/documents";
 
     public static final String CHATBOT_AVATAR_IMAGE; //System.class.getResource("/chatbot-avatar.txt").;
+    public static final String COMPONENT_JID_DEFAULT = "assistant.localhost";
 
     static {
         String chatbotAvatarImage;

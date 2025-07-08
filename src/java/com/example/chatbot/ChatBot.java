@@ -36,7 +36,7 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
     private static final String domain = XMPPServer.getInstance().getServerInfo().getXMPPDomain();
 
     @Getter
-    private static final String componentJid = "assistant"+"."+domain;
+    private static String componentJid = Constants.COMPONENT_JID_DEFAULT; //"assistant"+"."+domain;
 
     private static final String hostname = XMPPServer.getInstance().getServerInfo().getHostname();
     private static MultiUserChatManager mucManager = XMPPServer.getInstance().getMultiUserChatManager();
@@ -173,6 +173,7 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
             if (property.equals("chatbot.enabled")) {
                 enabled = JiveGlobals.getBooleanProperty("chatbot.enabled", true);
                 groupchatEnabled = JiveGlobals.getBooleanProperty("chatbot.groupchat.enabled", true);
+                componentJid = JiveGlobals.getProperty("chatbot.componentjid", map.containsKey("chatbot.componentjid") ? (String) map.get("chatbot.componentjid") : Constants.COMPONENT_JID_DEFAULT);
             }
 
             Log.info("propertySet: gcEnabled {}", isGroupchatEnabled());

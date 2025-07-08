@@ -24,6 +24,9 @@
         boolean groupchatenabled = request.getParameter("groupchat.enabled") != null;
         JiveGlobals.setProperty("chatbot.groupchat.enabled", String.valueOf(groupchatenabled));
 
+        String componentjid = ParamUtils.getStringParameter(request, "componentjid",Constants.COMPONENT_JID_DEFAULT);
+        JiveGlobals.setProperty("chatbot.componentjid", componentjid);
+
     }
 
 
@@ -64,6 +67,14 @@
                     </td>
                     <td><input type="text" size="50" maxlength="100" name="alias" required
                            value="<%= JiveGlobals.getProperty("chatbot.alias", Constants.CHATBOT_ALIAS_DEFAULT) %>" />
+                    </td>
+                </tr>
+                <tr>
+                    <td align="left" width="150">
+                        <fmt:message key="config.page.configuration.componentjid"/>
+                    </td>
+                    <td><input type="text" size="50" maxlength="100" name="componentjid" required
+                               value="<%= JiveGlobals.getProperty("chatbot.componentjid", Constants.COMPONENT_JID_DEFAULT) %>" />
                     </td>
                 </tr>
 
