@@ -41,7 +41,7 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
                         Log.info("One-to-one chat or private message received {}", packet.getID());
 
                         // Private message or one-on-one message received, forward to LargeLanguageModel
-                        if (!packet.getFrom().equals(ChatBot.getComponentJid())) {
+                        if (!packet.getFrom().toString().equals(ChatBot.getComponentJid())) {
                             forward((org.xmpp.packet.Message) packet);
                             Log.info("One-to-one chat or private message forwarded:"+packet.toXML());
                         }
