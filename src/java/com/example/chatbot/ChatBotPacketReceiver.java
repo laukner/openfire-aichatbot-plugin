@@ -2,13 +2,15 @@ package com.example.chatbot;
 
 import org.apache.commons.lang3.StringUtils;
 
+import org.jivesoftware.openfire.XMPPServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.dom4j.Element;
-import org.xmpp.packet.JID;
-import org.xmpp.packet.Packet;
-import org.xmpp.packet.IQ;
+import org.xmpp.packet.*;
+
 import java.util.Objects;
+
+import static java.util.Objects.isNull;
 
 public class ChatBotPacketReceiver implements BotzPacketReceiver {
 // see https://github.com/igniterealtime/Botz
@@ -28,6 +30,7 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
 
     @Override
     public void processIncoming(Packet packet) {
+        String muc = null;
 
         Log.info("Received message:"+packet.toXML());
 
@@ -40,7 +43,7 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
                     case chat:
                         Log.info("One-to-one chat or private message received {}", packet.getID());
 
-                        // Private message or one-on-one message received, forward to LargeLanguageModel
+                    // Private message or one-on-one message received, forward to LargeLanguageModel
                         if (!packet.getFrom().toString().equals(ChatBot.getComponentJid())) {
                             forward((org.xmpp.packet.Message) packet);
                             Log.info("One-to-one chat or private message forwarded:"+packet.toXML());
@@ -53,7 +56,7 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
                         // Groupchat message received, use ChatLanguageModel if groupchat is enabled
                         // TODO fix hardcoded chatroom address
                         //if (plugin.isGroupchatEnabled() && (!packet.getFrom().equals(new JID("chat@conference.localhost/Assistant")) && !packet.getFrom().equals(new JID("assistant.localhost")))) {
-                        if (plugin.isGroupchatEnabled() && (packet.getID() != null) && !packet.getFrom().equals(ChatBot.getComponentJid())) {
+                        if (plugin.isGroupchatEnabled() && (packet.getID() != null) && !packet.getFrom().toString().equals(ChatBot.getComponentJid())) {
                             forward((org.xmpp.packet.Message) packet);
                             Log.info("Groupchat message forwarded:"+packet.toXML());
                         }
@@ -69,7 +72,42 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
                         break;
                 }
             }
-            // IQs 
+            else {
+                Log.info("Message received without body");
+                // invite packet received?
+                // auto accept MUC invitations
+
+                assert packet instanceof Message;
+                Message message = (Message) packet;
+                Element childElement = message.getChildElement("x", "http://jabber.org/protocol/muc#user");
+                if (childElement != null) {
+                    Log.info("Message Element:"+childElement.getName());
+
+                    Element inviteElement = childElement.element("invite");
+
+                    if (inviteElement != null) {
+                        muc = packet.getFrom().toString();
+                    }
+                }
+                else {
+                    childElement = message.getChildElement("x", "jabber:x:conference");
+                    if (childElement != null) {
+                        muc = childElement.attribute("jid").getStringValue();
+                    }
+                }
+
+                if (muc != null) {
+                    Log.info("Auto-accept MUC invitation " + muc);
+
+                    Presence presence = new Presence();
+                    presence.setTo(muc + "/" + plugin.getNickName());
+                    presence.setFrom(plugin.getBotJid());
+                    presence.addChildElement("x", "http://jabber.org/protocol/muc");
+                    XMPPServer.getInstance().getPresenceRouter().route(presence);
+                    //bot.sendPacket(presence);
+                }
+            }
+            // IQs
             if (packet instanceof org.xmpp.packet.IQ) {
                 Log.info("IQ received");
                 org.xmpp.packet.IQ.Type type = ((org.xmpp.packet.IQ) packet).getType();

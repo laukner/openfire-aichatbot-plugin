@@ -57,6 +57,7 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
     @Getter
     private boolean groupchatEnabled = true;
 
+    @Getter
     String nickName = Constants.CHATBOT_ALIAS_DEFAULT;
 
     public JID getBotJid() {
