@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <plugin>
-    <author>Michael Laukner</author>
+    <author>Sheldon Robinson, Michael Laukner</author>
     <class>com.example.chatbot.ChatBot</class>
     <name>${project.name}</name>
     <description>${project.description}</description>
