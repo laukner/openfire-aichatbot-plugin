@@ -4,7 +4,11 @@ import lombok.Getter;
 import org.apache.commons.lang3.StringUtils;
 import org.dom4j.Element;
 import org.jivesoftware.openfire.XMPPServer;
+import org.jivesoftware.openfire.archive.ArchiveSearcher;
+import org.jivesoftware.openfire.archive.ConversationManager;
+import org.jivesoftware.openfire.archive.MonitoringConstants;
 import org.jivesoftware.openfire.container.Plugin;
+import org.jivesoftware.openfire.container.PluginClassLoader;
 import org.jivesoftware.openfire.container.PluginManager;
 
 import org.jivesoftware.openfire.muc.*;
@@ -14,6 +18,7 @@ import org.jivesoftware.openfire.muc.MUCEventListener;
 import org.jivesoftware.openfire.muc.MUCRoom;
 import org.jivesoftware.openfire.muc.MultiUserChatManager;
 
+import org.jivesoftware.openfire.plugin.MonitoringPlugin;
 import org.jivesoftware.util.JiveGlobals;
 import org.jivesoftware.util.PropertyEventDispatcher;
 import org.jivesoftware.util.PropertyEventListener;
@@ -26,6 +31,7 @@ import org.xmpp.packet.*;
 import java.io.File;
 import java.util.LinkedList;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.locks.Lock;
 
 import static java.lang.Thread.sleep;
@@ -44,8 +50,8 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
     private final Cache<JID, LinkedList<Message>> cache = CacheFactory.createCache(Constants.CHATBOT_LLM_CACHE_NAME);
 
     private BotzConnection bot;
-    //private ConversationManager conversationManager;
-    //private ArchiveSearcher archiveSearcher;
+    private ConversationManager conversationManager;
+    private ArchiveSearcher archiveSearcher;
     private static JID botJid = null;
 
     @Getter
@@ -151,9 +157,28 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
             Log.debug("Failed set Presence to Online", e);
         }
 
+//        if (XMPPServer.getInstance().getPluginManager().getPluginByName(MonitoringConstants.PLUGIN_NAME).isPresent()) {
+//
+//            Log.info("Monitoring plugin is present");
+//
+//            // Get handle on the Monitoring plugin
+//            MonitoringPlugin plugin = (MonitoringPlugin) XMPPServer.getInstance().getPluginManager().getPluginByName(MonitoringConstants.PLUGIN_NAME).orElse(null);
+//
+//            /**
+//             * Searches archived conversations. If conversation archiving is not enabled,
+//             * this class does nothing. Searches may or may not include keyword searching. When
+//             * keywords are used, the search is executed against the Lucene index. When keywords
+//             * are not used, the search is database driven (e.g., "get all conversations between
+//             * two users over the past year").
+//             * */
+//            if (plugin != null) {
+//                Log.info("Get ArchiveSearcher() and ConversationManager()");
+//                archiveSearcher = plugin.getArchiveSearcher();
+//                conversationManager = plugin.getConversationManager();
+//            }
+//        }
         PropertyEventDispatcher.addListener(this);
         MUCEventDispatcher.addListener(this);
-
     }
 
     public void sendChatState(JID roomJid, ChatState state) {

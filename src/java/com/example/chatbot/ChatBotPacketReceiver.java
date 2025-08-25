@@ -35,7 +35,75 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
         Log.info("Received message:"+packet.toXML());
 
 //        if (plugin.isEnabled() && plugin.getBotJid()!=null && plugin.getBotJid().equals(packet.getTo())) {
-            if (plugin.isEnabled() && plugin.getBotJid()!=null) {
+        if (plugin.isEnabled() && plugin.getBotJid()!=null) {
+
+            // Presence
+            if (packet instanceof org.xmpp.packet.Presence) {
+                org.xmpp.packet.Presence.Type type = ((org.xmpp.packet.Presence) packet).getType();
+                if (type != null) {
+                    switch (type) {
+                        case error -> {
+                            Log.info("Presence error received {}", packet.getID());
+                        }
+                        case unavailable -> {
+                            Log.info("Presence unavailable received {}", packet.getID());
+                        }
+                        case subscribe -> {
+                            Log.info("Presence subscribe received {}", packet.getID());
+                        }
+                        case subscribed -> {
+                            Log.info("Presence subscribed received {}", packet.getID());
+                        }
+                        case unsubscribe -> {
+                            Log.info("Presence unsubscribe received {}", packet.getID());
+                        }
+                        case unsubscribed -> {
+                            Log.info("Presence unsubscribed received {}", packet.getID());
+                        }
+                        case probe -> {
+                            Log.info("Presence probe received {}", packet.getID());
+                        }
+                    }
+                }
+            }
+            else
+            // IQs
+            if (packet instanceof org.xmpp.packet.IQ) {
+                Log.info("IQ received");
+                org.xmpp.packet.IQ.Type type = ((org.xmpp.packet.IQ) packet).getType();
+                Element childElement = ((org.xmpp.packet.IQ) packet).getChildElement();
+                switch (type) {
+                    case get:
+                        // is this XMPP Ping?
+                        String namespace = null;
+                        String ELEMENT_NAME = "ping";
+                        String NAMESPACE_XMPP_PING = "urn:xmpp:ping";
+                        Log.info("IQ Get received");
+
+                        if (childElement != null) {
+                            namespace = childElement.getNamespaceURI();
+                        }
+                        if (namespace == null) {
+                            Log.debug("Invalid XMPP");
+                            // this isn't valid XMPP.
+                            // final IQ response = IQ.createResultIQ(iq);
+                            // response.setError(Condition.bad_request);
+                        }
+                        if (Objects.equals(namespace, NAMESPACE_XMPP_PING)) {
+                            // Send Pong to inform that Botz is alive
+                            Log.info("XMPP Ping received");
+                            final IQ response;
+                            response = IQ.createResultIQ((org.xmpp.packet.IQ) packet);
+                            bot.sendPacket(response);
+                        }
+                        break;
+                    case set:
+                    case result:
+                    case error:
+                        break;
+                } // IQ type handler
+            } // IQ handler
+            else
             // Messages
             if (packet instanceof org.xmpp.packet.Message && !StringUtils.isEmpty(((org.xmpp.packet.Message) packet).getBody())) {
                 org.xmpp.packet.Message.Type type = ((org.xmpp.packet.Message) packet).getType();
@@ -71,13 +139,12 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
                     case error:
                         break;
                 }
-            }
+            } // Message with body received
             else {
-                Log.info("Message received without body");
+                Log.info("Packet (Message) received without body");
                 // invite packet received?
                 // auto accept MUC invitations
 
-                assert packet instanceof Message;
                 Message message = (Message) packet;
                 Element childElement = message.getChildElement("x", "http://jabber.org/protocol/muc#user");
                 if (childElement != null) {
@@ -106,44 +173,8 @@ public class ChatBotPacketReceiver implements BotzPacketReceiver {
                     XMPPServer.getInstance().getPresenceRouter().route(presence);
                     //bot.sendPacket(presence);
                 }
-            }
-            // IQs
-            if (packet instanceof org.xmpp.packet.IQ) {
-                Log.info("IQ received");
-                org.xmpp.packet.IQ.Type type = ((org.xmpp.packet.IQ) packet).getType();
-                Element childElement = ((org.xmpp.packet.IQ) packet).getChildElement();
-                switch (type) {
-                    case get:
-                        // is this XMPP Ping?
-                        String namespace = null;
-                        String ELEMENT_NAME = "ping";
-                        String NAMESPACE_XMPP_PING = "urn:xmpp:ping";
-                        Log.info("IQ Get received");
-
-                        if (childElement != null) {
-                            namespace = childElement.getNamespaceURI();
-                        }
-                        if (namespace == null) {
-                            Log.debug("Invalid XMPP");
-                            // this isn't valid XMPP.
-                            // final IQ response = IQ.createResultIQ(iq);
-                            // response.setError(Condition.bad_request);
-                        }
-                        if (Objects.equals(namespace, NAMESPACE_XMPP_PING)) {
-                            // Send Pong to inform that Botz is alive
-                            Log.info("XMPP Ping received");
-                            final IQ response;
-                            response = IQ.createResultIQ((org.xmpp.packet.IQ) packet);
-                            bot.sendPacket(response);
-                        }
-                        break;
-                    case set:
-                    case result:
-                    case error:
-                        break;
-                }
-            }
-        }
+            } // Message without body
+        } // plugin is enabled && BotJid is initialized
     }
 
     private void forward(org.xmpp.packet.Message message) {
