@@ -20,6 +20,7 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Optional;
 
+import lombok.Getter;
 import org.jivesoftware.openfire.SessionManager;
 import org.jivesoftware.openfire.SessionPacketRouter;
 import org.jivesoftware.openfire.XMPPServer;
@@ -98,8 +99,14 @@ public class BotzConnection extends VirtualConnection {
 
 	/**
 	 * The packet receiver object that will handle receiving of packets.
-	 */
-	private BotzPacketReceiver packetReceiver;
+     * -- GETTER --
+     *  Get the bot's packet receiver
+     *
+     * @return BotzPacketReceiver packetReceiver
+
+     */
+	@Getter
+    private BotzPacketReceiver packetReceiver;
 	/**
 	 * Holds the initialization state of the packet receiver.
 	 */
@@ -219,16 +226,7 @@ public class BotzConnection extends VirtualConnection {
 		return InetAddress.getLocalHost().getHostName();
 	}
 
-	/**
-	 * Get the bot's packet receiver
-	 * 
-	 * @return BotzPacketReceiver packetReceiver
-	 */
-	public BotzPacketReceiver getPacketReceiver() {
-		return packetReceiver;
-	}
-
-	/**
+    /**
 	 * Get the resource portion of the bot's JID.
 	 * 
 	 * @return Resource portion of the bot's JID.

@@ -6,9 +6,7 @@ import org.dom4j.Element;
 import org.jivesoftware.openfire.XMPPServer;
 import org.jivesoftware.openfire.archive.ArchiveSearcher;
 import org.jivesoftware.openfire.archive.ConversationManager;
-import org.jivesoftware.openfire.archive.MonitoringConstants;
 import org.jivesoftware.openfire.container.Plugin;
-import org.jivesoftware.openfire.container.PluginClassLoader;
 import org.jivesoftware.openfire.container.PluginManager;
 
 import org.jivesoftware.openfire.muc.*;
@@ -18,7 +16,6 @@ import org.jivesoftware.openfire.muc.MUCEventListener;
 import org.jivesoftware.openfire.muc.MUCRoom;
 import org.jivesoftware.openfire.muc.MultiUserChatManager;
 
-import org.jivesoftware.openfire.plugin.MonitoringPlugin;
 import org.jivesoftware.util.JiveGlobals;
 import org.jivesoftware.util.PropertyEventDispatcher;
 import org.jivesoftware.util.PropertyEventListener;
@@ -31,7 +28,6 @@ import org.xmpp.packet.*;
 import java.io.File;
 import java.util.LinkedList;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.locks.Lock;
 
 import static java.lang.Thread.sleep;
@@ -157,26 +153,6 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
             Log.debug("Failed set Presence to Online", e);
         }
 
-//        if (XMPPServer.getInstance().getPluginManager().getPluginByName(MonitoringConstants.PLUGIN_NAME).isPresent()) {
-//
-//            Log.info("Monitoring plugin is present");
-//
-//            // Get handle on the Monitoring plugin
-//            MonitoringPlugin plugin = (MonitoringPlugin) XMPPServer.getInstance().getPluginManager().getPluginByName(MonitoringConstants.PLUGIN_NAME).orElse(null);
-//
-//            /**
-//             * Searches archived conversations. If conversation archiving is not enabled,
-//             * this class does nothing. Searches may or may not include keyword searching. When
-//             * keywords are used, the search is executed against the Lucene index. When keywords
-//             * are not used, the search is database driven (e.g., "get all conversations between
-//             * two users over the past year").
-//             * */
-//            if (plugin != null) {
-//                Log.info("Get ArchiveSearcher() and ConversationManager()");
-//                archiveSearcher = plugin.getArchiveSearcher();
-//                conversationManager = plugin.getConversationManager();
-//            }
-//        }
         PropertyEventDispatcher.addListener(this);
         MUCEventDispatcher.addListener(this);
     }
@@ -337,34 +313,4 @@ public class ChatBot implements Plugin, PropertyEventListener, MUCEventListener 
     public void roomSubjectChanged(JID roomJID, JID userJID, String newSubject) {
 
     }
-
-
-//    private LinkedList<Message> getMessages(JID jid) {
-//        LinkedList<Message> msgs = new LinkedList<Message>();
-//        if (!StringUtils.isEmpty(chatModelSettings.getSystemPrompt())) {
-//            Message systemPrompt = new Message(OllamaChatMessageRole.SYSTEM, new PromptBuilder().addLine(getChatModelSettings().getSystemPrompt()).build());
-//            msgs.add(systemPrompt);
-//        }
-//        ArchiveSearch search = new ArchiveSearch();
-//        search.setSortOrder(ArchiveSearch.SortOrder.ascending);
-//        search.setRoom(jid);
-//        search.setParticipants(botzJid);
-//        Collection<Conversation> conversations = archiveSearcher.search(search);
-//        LinkedList<Message> archivedMsgs = (conversations != null) ? conversations.stream()
-//            .flatMap(conversation -> conversation.getMessages(conversationManager).stream())
-//            .filter(message -> !StringUtils.isEmpty(message.getBody()))
-//            .map(archivedMessage -> new Message(archivedMessage.getFromJID().asBareJID().equals(botzJid.asBareJID()) ? OllamaChatMessageRole.ASSISTANT : OllamaChatMessageRole.USER, archivedMessage.getBody()))
-//            .collect(Collectors.toCollection(LinkedList::new))
-//            : new LinkedList<Message>();
-//        msgs.addAll(archivedMsgs);
-//        return msgs;
-//    }
-//
-//    public LinkedList<Message> getCachedMessages(JID jid) {
-//        if (!cache.containsKey(jid.asBareJID())) {
-//            updateCache(jid, getMessages(jid));
-//        }
-//        return cache.get(jid.asBareJID());
-//    }
-
 }
