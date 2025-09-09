@@ -22,7 +22,8 @@ public class Constants {
     public static final String CHATBOT_USERNAME = "assistant";
     public static final String CHATBOT_NICKNAME = "Assistant";
     public static final String CHATBOT_LLM_CACHE_NAME = "Chatbot Messages";
-//    public static final boolean CHATBOT_GROUPCHAT_DEFAULT = true;
+    public static final boolean CHATBOT_ENABLED_DEFAULT = true;
+    public static final boolean CHATBOT_GROUPCHAT_DEFAULT = false;
     public static final long CHATBOT_MODEL_CACHE_SIZE_DEFAULT = 128 * 1024 * 1024L;
     public static final long CHATBOT_MODEL_CACHE_LIFETIME_DEFAULT = 8 * 3600000L; // JiveConstants.HOUR;
 //    public static final String CHATBOT_DOCUMENTS_FOLDER_DEFAULT = "/usr/local/openfire/documents";
